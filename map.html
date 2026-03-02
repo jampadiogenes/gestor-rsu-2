@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gestor RSU 2.0 - Mapa</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    html, body { height: 100%; margin: 0; }
+    #map { height: 100%; }
+    .panel {
+      position: absolute; top: 12px; left: 12px; z-index: 9999;
+      background: white; padding: 10px 12px; border-radius: 10px;
+      box-shadow: 0 6px 20px rgba(0,0,0,.15); font-family: system-ui, Arial;
+      max-width: 340px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    input { width: 90px; padding: 6px 8px; border-radius: 8px; border: 1px solid #ddd; }
+    button { padding: 6px 10px; border-radius: 8px; border: 1px solid #ddd; background: #f7f7f7; cursor: pointer; }
+    .muted { color: #666; font-size: 12px; }
+    .ok { color: #0a7; font-weight: 600; }
+    .bad { color: #c33; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div><strong>Mapa - Veículo em tempo real</strong></div>
+    <div class="row">
+      <label for="vid">Veículo:</label>
+      <input id="vid" value="1" />
+      <button id="go">Carregar</button>
+    </div>
+    <div class="muted">Atualiza a cada 3s (última posição + trilha da trip)</div>
+    <div id="status" class="muted" style="margin-top:6px;">status...</div>
+  </div>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const API = "http://localhost:8000";
+    let map = L.map('map').setView([-5.1001, -38.2002], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    let marker = null;
+    let timer = null;
+    let polyline = null;
+    let lastTripId = null;
+
+    function setStatus(html) {
+      document.getElementById("status").innerHTML = html;
+    }
+
+    async function loadTrail(tripId) {
+      if (!tripId) return;
+
+      // Só recarrega a trilha se mudou a trip (ou se ainda não desenhou)
+      if (polyline && lastTripId === tripId) return;
+
+      const res = await fetch(`${API}/trips/${tripId}/gps-points?limit=500`);
+      const points = await res.json();
+
+      const latlngs = points.map(p => [p.lat, p.lon]);
+      if (latlngs.length < 2) return;
+
+      if (polyline) map.removeLayer(polyline);
+      polyline = L.polyline(latlngs).addTo(map);
+      lastTripId = tripId;
+    }
+
+    async function refresh(vehicleId) {
+      try {
+        const res = await fetch(`${API}/vehicles/${vehicleId}/last-location`);
+        const data = await res.json();
+
+        if (!data.has_location) {
+          setStatus(`<span class="bad">Sem localização ainda</span> (vehicle_id=${vehicleId})`);
+          return;
+        }
+
+        const lat = data.lat, lon = data.lon;
+        const label = `${data.plate} | vel=${data.speed ?? "?"} | trip=${data.trip_id ?? "-"}`;
+        const time = data.recorded_at;
+
+        if (!marker) {
+          marker = L.marker([lat, lon]).addTo(map).bindPopup(label);
+          map.setView([lat, lon], 14);
+        } else {
+          marker.setLatLng([lat, lon]);
+          marker.setPopupContent(label);
+        }
+
+        // trilha
+        await loadTrail(data.trip_id);
+
+        setStatus(`<span class="ok">OK</span> ${label}<br><span class="muted">${time}</span>`);
+      } catch (e) {
+        setStatus(`<span class="bad">Erro</span> ${e}`);
+      }
+    }
+
+    function start() {
+      const vehicleId = document.getElementById("vid").value.trim();
+      if (timer) clearInterval(timer);
+      refresh(vehicleId);
+      timer = setInterval(() => refresh(vehicleId), 3000);
+    }
+
+    document.getElementById("go").addEventListener("click", start);
+    start();
+  </script>
+</body>
+</html>
