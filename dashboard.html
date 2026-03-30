@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor RSU 2.0 - Dashboard</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        /* Reset and Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: 280px;
+            height: 100vh;
+            background: linear-gradient(180deg, #1e293b 0%, #334155 100%);
+            color: white;
+            padding: 24px 0;
+            box-shadow: 4px 0 16px rgba(0,0,0,0.1);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar .logo {
+            text-align: center;
+            padding: 24px 20px;
+            font-size: 1.5em;
+            font-weight: 700;
+            border-bottom: 1px solid #475569;
+            margin-bottom: 32px;
+            color: #f1f5f9;
+        }
+
+        .sidebar ul {
+            list-style: none;
+            flex: 1;
+        }
+
+        .sidebar li {
+            margin: 4px 0;
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            padding: 16px 24px;
+            color: #cbd5e1;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+            font-weight: 500;
+        }
+
+        .sidebar a:hover {
+            background-color: rgba(255,255,255,0.1);
+            color: white;
+            border-left-color: #64748b;
+        }
+
+        .sidebar a.active {
+            background-color: #3b82f6;
+            color: white;
+            border-left-color: #2563eb;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .sidebar a svg {
+            width: 20px;
+            height: 20px;
+            margin-right: 12px;
+            fill: currentColor;
+        }
+
+        .sidebar .footer {
+            padding: 16px 24px;
+            border-top: 1px solid #475569;
+            font-size: 0.875em;
+            color: #94a3b8;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 280px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Topbar */
+        .topbar {
+            background: white;
+            padding: 20px 32px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topbar .title-section h1 {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .topbar .title-section .subtitle {
+            font-size: 0.875em;
+            color: #64748b;
+        }
+
+        .topbar .actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* Content */
+        .content {
+            padding: 32px;
+            flex: 1;
+        }
+
+        /* Tabs */
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card h2 {
+            font-size: 1.25em;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card h2 svg {
+            width: 24px;
+            height: 24px;
+            color: #3b82f6;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .kpi-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .kpi-icon.blue { background: linear-gradient(135deg, #3b82f6, #1d4ed8); }
+        .kpi-icon.green { background: linear-gradient(135deg, #10b981, #059669); }
+        .kpi-icon.orange { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .kpi-icon.red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .kpi-icon.purple { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+        .kpi-icon.teal { background: linear-gradient(135deg, #14b8a6, #0f766e); }
+
+        .kpi-content h3 {
+            font-size: 2em;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 4px;
+        }
+
+        .kpi-content p {
+            font-size: 0.875em;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        label {
+            font-size: 0.875em;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        input, textarea {
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.2s ease;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Lists */
+        .list {
+            list-style: none;
+        }
+
+        .list-item {
+            background: #f8fafc;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .list-item strong {
+            color: #1e293b;
+        }
+
+        /* Map */
+        #map {
+            height: 600px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border: 1px solid #e2e8f0;
+        }
+
+        /* GPS Layout */
+        .gps-container {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            gap: 24px;
+        }
+
+        .gps-form-card {
+            height: fit-content;
+        }
+
+        .gps-history {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        /* Alerts */
+        .alert-item {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .alert-critical {
+            border-left-color: #dc2626;
+            background: #fef2f2;
+        }
+
+        .alert-warn {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .alert-info {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .alert-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .alert-message {
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .alert-meta {
+            display: flex;
+            gap: 12px;
+            font-size: 0.875em;
+            color: #64748b;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        .badge-seen { background: #dcfce7; color: #166534; }
+        .badge-unseen { background: #fee2e2; color: #991b1b; }
+        .badge-resolved { background: #dbeafe; color: #1e40af; }
+        .badge-open { background: #fef3c7; color: #92400e; }
+
+        .alert-actions {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border-radius: 8px;
+            padding: 16px 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        .toast.success { border-left: 4px solid #10b981; }
+        .toast.error { border-left: 4px solid #ef4444; }
+
+        .toast-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        .toast.success .toast-icon { color: #10b981; }
+        .toast.error .toast-icon { color: #ef4444; }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 240px;
+            }
+            .main-content {
+                margin-left: 240px;
+            }
+            .kpi-grid {
+                grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            }
+            .gps-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            .sidebar.open {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+            .topbar {
+                padding: 16px 20px;
+            }
+            .content {
+                padding: 20px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .form-group.full-width {
+                grid-column: span 1;
+            }
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">Gestor RSU 2.0</div>
+        <ul>
+            <li><a href="#" onclick="showTab('dashboard')" class="active">
+                <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                Dashboard
+            </a></li>
+            <li><a href="#" onclick="showTab('drivers')">
+                <svg viewBox="0 0 24 24"><path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9V7L15 1H5C3.89 1 3 1.89 3 3V21C3 22.11 3.89 23 5 23H19C20.11 23 21 22.11 21 21V9M19 9H14V4H5V21H19V9Z"/></svg>
+                Motoristas
+            </a></li>
+            <li><a href="#" onclick="showTab('vehicles')">
+                <svg viewBox="0 0 24 24"><path d="M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z"/></svg>
+                Veículos
+            </a></li>
+            <li><a href="#" onclick="showTab('trips')">
+                <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                Viagens
+            </a></li>
+            <li><a href="#" onclick="showTab('gps')">
+                <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                GPS / Mapa
+            </a></li>
+            <li><a href="#" onclick="showTab('alerts')">
+                <svg viewBox="0 0 24 24"><path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"/></svg>
+                Alertas
+            </a></li>
+        </ul>
+        <div class="footer">Monitoramento RSU</div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Topbar -->
+        <div class="topbar">
+            <div class="title-section">
+                <h1 id="page-title">Dashboard</h1>
+                <div class="subtitle" id="page-subtitle">Visão geral do sistema de monitoramento</div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-secondary" onclick="updateDashboard()">
+                    <svg viewBox="0 0 24 24" width="16" height="16"><path d="M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z"/></svg>
+                    Atualizar
+                </button>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <!-- KPI Cards -->
+                <div class="kpi-grid" id="kpi-grid">
+                    <!-- Cards serão preenchidos via JS -->
+                </div>
+
+                <!-- Operational Summary -->
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        Resumo Operacional
+                    </h2>
+                    <p>Sistema funcionando normalmente. Todas as operações de monitoramento estão ativas.</p>
+                </div>
+            </div>
+
+            <!-- Drivers Tab -->
+            <div id="drivers" class="tab-content">
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9V7L15 1H5C3.89 1 3 1.89 3 3V21C3 22.11 3.89 23 5 23H19C20.11 23 21 22.11 21 21V9M19 9H14V4H5V21H19V9Z"/></svg>
+                        Cadastro de Motorista
+                    </h2>
+                    <form id="driverForm" class="form-grid">
+                        <div class="form-group">
+                            <label for="driverName">Nome Completo</label>
+                            <input type="text" id="driverName" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="driverLicense">Número da Licença</label>
+                            <input type="text" id="driverLicense" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <button type="submit" class="btn btn-primary">Cadastrar Motorista</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"/></svg>
+                        Motoristas Cadastrados
+                    </h2>
+                    <ul id="driversList" class="list">
+                        <!-- Lista será preenchida via JS -->
+                    </ul>
+                    <button class="btn btn-secondary" onclick="loadDrivers()">Carregar Motoristas</button>
+                </div>
+            </div>
+
+            <!-- Vehicles Tab -->
+            <div id="vehicles" class="tab-content">
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z"/></svg>
+                        Cadastro de Veículo
+                    </h2>
+                    <form id="vehicleForm" class="form-grid">
+                        <div class="form-group">
+                            <label for="vehiclePlate">Placa do Veículo</label>
+                            <input type="text" id="vehiclePlate" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="vehicleModel">Modelo</label>
+                            <input type="text" id="vehicleModel" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <button type="submit" class="btn btn-primary">Cadastrar Veículo</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"/></svg>
+                        Veículos Cadastrados
+                    </h2>
+                    <ul id="vehiclesList" class="list">
+                        <!-- Lista será preenchida via JS -->
+                    </ul>
+                    <button class="btn btn-secondary" onclick="loadVehicles()">Carregar Veículos</button>
+                </div>
+            </div>
+
+            <!-- Trips Tab -->
+            <div id="trips" class="tab-content">
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        Iniciar Nova Viagem
+                    </h2>
+                    <form id="startTripForm" class="form-grid">
+                        <div class="form-group">
+                            <label for="tripDriver">ID do Motorista</label>
+                            <input type="number" id="tripDriver" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="tripVehicle">ID do Veículo</label>
+                            <input type="number" id="tripVehicle" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <button type="submit" class="btn btn-primary">Iniciar Viagem</button>
+                        </div>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        Finalizar Viagem
+                    </h2>
+                    <form id="finishTripForm" class="form-grid">
+                        <div class="form-group">
+                            <label for="finishTripId">ID da Viagem</label>
+                            <input type="number" id="finishTripId" required>
+                        </div>
+                        <div class="form-group full-width">
+                            <button type="submit" class="btn btn-primary">Finalizar Viagem</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- GPS / Map Tab -->
+            <div id="gps" class="tab-content">
+                <div class="gps-container">
+                    <div>
+                        <div id="map"></div>
+                    </div>
+                    <div>
+                        <div class="card gps-form-card">
+                            <h2>
+                                <svg viewBox="0 0 24 24"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                                Enviar Ponto GPS
+                            </h2>
+                            <form id="gpsForm">
+                                <div class="form-group">
+                                    <label for="gpsTrip">ID da Viagem</label>
+                                    <input type="number" id="gpsTrip" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="gpsLat">Latitude</label>
+                                    <input type="number" step="any" id="gpsLat" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="gpsLon">Longitude</label>
+                                    <input type="number" step="any" id="gpsLon" required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="gpsSpeed">Velocidade (km/h)</label>
+                                    <input type="number" step="any" id="gpsSpeed" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Enviar GPS</button>
+                            </form>
+                        </div>
+                        <div class="card">
+                            <h2>
+                                <svg viewBox="0 0 24 24"><path d="M4,6H20V16H4M20,18A2,2 0 0,0 22,16V6C22,4.89 21.1,4 20,4H4C2.89,4 2,4.89 2,6V16A2,2 0 0,0 4,18H0V20H24V18H20Z"/></svg>
+                                Histórico de Pontos
+                            </h2>
+                            <div id="gpsHistory" class="gps-history">
+                                <!-- Histórico será preenchido via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts Tab -->
+            <div id="alerts" class="tab-content">
+                <div class="card">
+                    <h2>
+                        <svg viewBox="0 0 24 24"><path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"/></svg>
+                        Alertas do Sistema
+                    </h2>
+                    <div id="alertsList">
+                        <!-- Alertas serão preenchidos via JS -->
+                    </div>
+                    <button class="btn btn-secondary" onclick="loadAlerts()">Carregar Alertas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:8000';
+
+        // Variáveis globais para mapa
+        let map;
+        let markers = [];
+        let polylines = [];
+        let tripPoints = {}; // {tripId: [latlngs]}
+
+        // Tab titles and subtitles
+        const tabData = {
+            'dashboard': { title: 'Dashboard', subtitle: 'Visão geral do sistema de monitoramento' },
+            'drivers': { title: 'Motoristas', subtitle: 'Gerenciamento de motoristas cadastrados' },
+            'vehicles': { title: 'Veículos', subtitle: 'Controle da frota de veículos' },
+            'trips': { title: 'Viagens', subtitle: 'Monitoramento de viagens em andamento' },
+            'gps': { title: 'GPS / Mapa', subtitle: 'Rastreamento em tempo real' },
+            'alerts': { title: 'Alertas', subtitle: 'Notificações e ocorrências do sistema' }
+        };
+
+        // Toast notification system
+        function showToast(message, type = 'success') {
+            const toastContainer = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <svg viewBox="0 0 24 24">
+                        ${type === 'success' ?
+                            '<path d="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"/>' :
+                            '<path d="M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22A10,10 0 0,1 2,12A10,10 0 0,1 12,2M12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20A8,8 0 0,0 20,12A8,8 0 0,0 12,4M11,6V9H13V6H11M11,11V16H13V11H11Z"/>'
+                        }
+                    </svg>
+                </div>
+                <div>${message}</div>
+            `;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Função para trocar abas
+        function showTab(tabName) {
+            // Esconder todas as abas
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Mostrar aba selecionada
+            document.getElementById(tabName).classList.add('active');
+
+            // Atualizar título e subtítulo
+            const data = tabData[tabName];
+            document.getElementById('page-title').textContent = data.title;
+            document.getElementById('page-subtitle').textContent = data.subtitle;
+
+            // Destacar menu ativo
+            const menuItems = document.querySelectorAll('.sidebar a');
+            menuItems.forEach(item => item.classList.remove('active'));
+            event.target.classList.add('active');
+
+            // Inicializar mapa se for a aba GPS
+            if (tabName === 'gps' && !map) {
+                setTimeout(initMap, 100); // Delay para garantir que o elemento está visível
+            }
+        }
+
+        // Inicializar mapa
+        function initMap() {
+            if (map) return; // Já inicializado
+            map = L.map('map').setView([-14.2350, -51.9253], 5); // Centro do Brasil
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+        }
+
+        // Adicionar ponto GPS ao mapa
+        function addGpsPoint(tripId, lat, lng, speed) {
+            if (!map) return; // Só se mapa estiver inicializado
+            const latlng = [lat, lng];
+
+            // Adicionar marcador
+            const marker = L.marker(latlng).addTo(map);
+            marker.bindPopup(`<strong>Viagem ${tripId}</strong><br>Velocidade: ${speed} km/h<br>Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)}`);
+            markers.push(marker);
+
+            // Adicionar ao histórico da viagem
+            if (!tripPoints[tripId]) {
+                tripPoints[tripId] = [];
+            }
+            tripPoints[tripId].push(latlng);
+
+            // Desenhar rota
+            drawRoute(tripId);
+
+            // Atualizar histórico
+            updateGpsHistory(tripId, lat, lng, speed);
+        }
+
+        // Atualizar histórico de GPS
+        function updateGpsHistory(tripId, lat, lng, speed) {
+            const historyDiv = document.getElementById('gpsHistory');
+            const timestamp = new Date().toLocaleTimeString();
+            const historyItem = document.createElement('div');
+            historyItem.className = 'list-item';
+            historyItem.innerHTML = `
+                <strong>Viagem ${tripId}</strong><br>
+                <small>${timestamp} - Lat: ${lat.toFixed(4)}, Lng: ${lng.toFixed(4)} - ${speed} km/h</small>
+            `;
+            historyDiv.insertBefore(historyItem, historyDiv.firstChild);
+
+            // Limitar a 20 itens
+            while (historyDiv.children.length > 20) {
+                historyDiv.removeChild(historyDiv.lastChild);
+            }
+        }
+
+        // Desenhar rota (polyline)
+        function drawRoute(tripId) {
+            if (!map) return;
+            // Remover polylines existentes para esta viagem
+            polylines = polylines.filter(poly => {
+                if (poly.tripId === tripId) {
+                    map.removeLayer(poly);
+                    return false;
+                }
+                return true;
+            });
+
+            if (tripPoints[tripId] && tripPoints[tripId].length > 1) {
+                const polyline = L.polyline(tripPoints[tripId], {color: '#3b82f6', weight: 3}).addTo(map);
+                polyline.tripId = tripId;
+                polylines.push(polyline);
+            }
+        }
+
+        // Carregar KPI do dashboard
+        async function loadKpi() {
+            try {
+                const response = await fetch(`${API_BASE}/dashboard/summary`);
+                if (!response.ok) throw new Error('Erro ao carregar KPIs');
+                const data = await response.json();
+                const kpiGrid = document.getElementById('kpi-grid');
+                kpiGrid.innerHTML = `
+                    <div class="kpi-card">
+                        <div class="kpi-icon blue">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${data.total_trips}</h3>
+                            <p>Total de Viagens</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon green">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${data.open_trips}</h3>
+                            <p>Viagens Abertas</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon orange">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${data.closed_trips}</h3>
+                            <p>Viagens Fechadas</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon purple">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${data.total_weight} kg</h3>
+                            <p>Peso Total</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon teal">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,6V8H13V6H11M11,10V18H13V10H11Z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${(data.total_distance / 1000).toFixed(1)} km</h3>
+                            <p>Distância Total</p>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon red">
+                            <svg viewBox="0 0 24 24" fill="white"><path d="M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z"/></svg>
+                        </div>
+                        <div class="kpi-content">
+                            <h3>${data.total_alerts_open}</h3>
+                            <p>Alertas Abertos</p>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Carregar motoristas
+        async function loadDrivers() {
+            try {
+                const response = await fetch(`${API_BASE}/drivers`);
+                if (!response.ok) throw new Error('Erro ao carregar motoristas');
+                const drivers = await response.json();
+                const driversList = document.getElementById('driversList');
+                driversList.innerHTML = drivers.map(driver => `
+                    <li class="list-item">
+                        <div>
+                            <strong>${driver.name}</strong><br>
+                            <small>Licença: ${driver.license}</small>
+                        </div>
+                    </li>
+                `).join('');
+                showToast(`${drivers.length} motoristas carregados`);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Carregar veículos
+        async function loadVehicles() {
+            try {
+                const response = await fetch(`${API_BASE}/vehicles`);
+                if (!response.ok) throw new Error('Erro ao carregar veículos');
+                const vehicles = await response.json();
+                const vehiclesList = document.getElementById('vehiclesList');
+                vehiclesList.innerHTML = vehicles.map(vehicle => `
+                    <li class="list-item">
+                        <div>
+                            <strong>${vehicle.plate}</strong><br>
+                            <small>Modelo: ${vehicle.model}</small>
+                        </div>
+                    </li>
+                `).join('');
+                showToast(`${vehicles.length} veículos carregados`);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Carregar alertas e marcar no mapa
+        async function loadAlerts() {
+            try {
+                const response = await fetch(`${API_BASE}/alerts`);
+                if (!response.ok) throw new Error('Erro ao carregar alertas');
+                const alerts = await response.json();
+                const alertsList = document.getElementById('alertsList');
+                alertsList.innerHTML = alerts.map(alert => {
+                    const severityClass = alert.severity === 'CRITICAL' ? 'alert-critical' :
+                                        alert.severity === 'WARN' ? 'alert-warn' : 'alert-info';
+                    return `
+                        <div class="alert-item ${severityClass}">
+                            <div class="alert-title">${alert.title}</div>
+                            <div class="alert-message">${alert.message}</div>
+                            <div class="alert-meta">
+                                <span class="badge ${alert.seen ? 'badge-seen' : 'badge-unseen'}">${alert.seen ? 'Visto' : 'Não visto'}</span>
+                                <span class="badge ${alert.resolved ? 'badge-resolved' : 'badge-open'}">${alert.resolved ? 'Resolvido' : 'Aberto'}</span>
+                                <span>Severidade: ${alert.severity}</span>
+                            </div>
+                            <div class="alert-actions">
+                                ${!alert.seen ? `<button class="btn btn-secondary" onclick="markAlertSeen(${alert.id})">Marcar como Visto</button>` : ''}
+                                ${!alert.resolved ? `<button class="btn btn-primary" onclick="resolveAlert(${alert.id})">Resolver</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Marcar alertas no mapa
+                if (map) {
+                    alerts.forEach(async (alert) => {
+                        if (!alert.resolved) {
+                            try {
+                                const eventResponse = await fetch(`${API_BASE}/trips/${alert.trip_event.trip_id}`);
+                                if (eventResponse.ok) {
+                                    const trip = await eventResponse.json();
+                                    if (tripPoints[trip.id] && tripPoints[trip.id].length > 0) {
+                                        const lastPoint = tripPoints[trip.id][tripPoints[trip.id].length - 1];
+                                        const alertMarker = L.marker(lastPoint, {
+                                            icon: L.icon({
+                                                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png',
+                                                iconSize: [25, 41],
+                                                iconAnchor: [12, 41],
+                                                popupAnchor: [1, -34]
+                                            })
+                                        }).addTo(map);
+                                        alertMarker.bindPopup(`<strong>${alert.title}</strong><br>${alert.message}<br><em>Severidade: ${alert.severity}</em>`);
+                                        markers.push(alertMarker);
+                                    }
+                                }
+                            } catch (e) {
+                                // Ignorar erros individuais
+                            }
+                        }
+                    });
+                }
+                showToast(`${alerts.length} alertas carregados`);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Marcar alerta como visto
+        async function markAlertSeen(alertId) {
+            try {
+                const response = await fetch(`${API_BASE}/alerts/${alertId}/seen`, { method: 'POST' });
+                if (!response.ok) throw new Error('Erro ao marcar alerta como visto');
+                showToast('Alerta marcado como visto');
+                loadAlerts();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Resolver alerta
+        async function resolveAlert(alertId) {
+            try {
+                const response = await fetch(`${API_BASE}/alerts/${alertId}/resolve`, { method: 'POST' });
+                if (!response.ok) throw new Error('Erro ao resolver alerta');
+                showToast('Alerta resolvido');
+                loadAlerts();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        // Atualizar dashboard
+        function updateDashboard() {
+            loadKpi();
+            loadAlerts();
+        }
+
+        // Event listeners para forms
+        document.getElementById('driverForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                name: document.getElementById('driverName').value,
+                license: document.getElementById('driverLicense').value
+            };
+            try {
+                const response = await fetch(`${API_BASE}/drivers`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) throw new Error('Erro ao cadastrar motorista');
+                showToast('Motorista cadastrado com sucesso!');
+                e.target.reset();
+                loadDrivers();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        document.getElementById('vehicleForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                plate: document.getElementById('vehiclePlate').value,
+                model: document.getElementById('vehicleModel').value
+            };
+            try {
+                const response = await fetch(`${API_BASE}/vehicles`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) throw new Error('Erro ao cadastrar veículo');
+                showToast('Veículo cadastrado com sucesso!');
+                e.target.reset();
+                loadVehicles();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        document.getElementById('startTripForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                driver_id: parseInt(document.getElementById('tripDriver').value),
+                vehicle_id: parseInt(document.getElementById('tripVehicle').value)
+            };
+            try {
+                const response = await fetch(`${API_BASE}/trips/start`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) throw new Error('Erro ao iniciar viagem');
+                const result = await response.json();
+                showToast(`Viagem iniciada com ID: ${result.id}`);
+                // Limpar pontos da viagem anterior se existir
+                delete tripPoints[result.id];
+                e.target.reset();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        document.getElementById('gpsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tripId = parseInt(document.getElementById('gpsTrip').value);
+            const lat = parseFloat(document.getElementById('gpsLat').value);
+            const lng = parseFloat(document.getElementById('gpsLon').value);
+            const speed = parseFloat(document.getElementById('gpsSpeed').value);
+            const data = { trip_id: tripId, latitude: lat, longitude: lng, speed: speed };
+            try {
+                const response = await fetch(`${API_BASE}/gps`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (!response.ok) throw new Error('Erro ao enviar GPS');
+                showToast('Ponto GPS enviado com sucesso!');
+                // Adicionar ao mapa
+                addGpsPoint(tripId, lat, lng, speed);
+                e.target.reset();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        document.getElementById('finishTripForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const tripId = document.getElementById('finishTripId').value;
+            try {
+                const response = await fetch(`${API_BASE}/trips/${tripId}/finish`, {
+                    method: 'POST'
+                });
+                if (!response.ok) throw new Error('Erro ao finalizar viagem');
+                showToast('Viagem finalizada com sucesso!');
+                e.target.reset();
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        });
+
+        // Carregar dados iniciais
+        window.onload = () => {
+            updateDashboard();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+services:
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: gestor_rsu
+      POSTGRES_USER: rsu
+      POSTGRES_PASSWORD: rsu123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://rsu:rsu123@db:5432/gestor_rsu
+
+volumes:
+  postgres_data:
