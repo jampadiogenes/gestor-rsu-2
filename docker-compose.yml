@@ -1,6 +1,36 @@
 services:
   db:
-    image: postgres:13
+    image: mariadb:10.6
+    container_name: wp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp
+      MYSQL_PASSWORD: wp
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - db_data:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:php8.2-apache
+    container_name: wp_app
+    depends_on:
+      - db
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp_data:/var/www/html
+
+  rsu_db:
+    image: postgres:16
+    container_name: rsu_db
+    restart: unless-stopped
     environment:
       POSTGRES_DB: gestor_rsu
       POSTGRES_USER: rsu
@@ -8,16 +38,32 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - rsu_pg_data:/var/lib/postgresql/data
 
   api:
     build: .
+    container_name: gestor_rsu_api
+    restart: unless-stopped
+    depends_on:
+      - rsu_db
+    environment:
+      DATABASE_URL: postgresql://rsu:rsu123@rsu_db:5432/gestor_rsu
     ports:
       - "8000:8000"
+
+  rsu_api:
+    build: ./rsu_api
+    container_name: rsu_api_legacy
+    restart: unless-stopped
     depends_on:
-      - db
+      - rsu_db
     environment:
-      DATABASE_URL: postgresql://rsu:rsu123@db:5432/gestor_rsu
+      DATABASE_URL: postgresql+psycopg://rsu:rsu123@rsu_db:5432/gestor_rsu
+      TZ: America/Fortaleza
+    ports:
+      - "8001:8000"
 
 volumes:
-  postgres_data:
+  db_data:
+  wp_data:
+  rsu_pg_data:
